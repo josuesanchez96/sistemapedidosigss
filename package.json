@@ -1,0 +1,28 @@
+{
+  "name": "pedidos-compra-2026",
+  "version": "1.0.0",
+  "description": "Sistema de Gestión de Compras Pedidos2026 - Node.js Express & SQL Server / Frontend UI/UX",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node server/server.js"
+  },
+  "keywords": [
+    "express",
+    "sqlserver",
+    "mssql",
+    "pedidos",
+    "compras",
+    "alpinejs",
+    "tailwind"
+  ],
+  "author": "Antigravity AI",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "msnodesqlv8": "^5.2.3",
+    "mssql": "^10.0.2"
+  }
+}

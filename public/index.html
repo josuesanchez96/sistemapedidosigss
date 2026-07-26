@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Gestión de Compras - Pedidos2026</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  
+  <!-- SheetJS para lectura de Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Alpine.js CDN -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="h-full flex flex-col antialiased text-slate-800" x-data="app()" x-init="initApp()">
+
+  <!-- HEADER / NAVBAR PRINCIPAL -->
+  <header class="gradient-header text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        
+        <!-- Logo & Titulo -->
+        <div class="flex items-center space-x-3 cursor-pointer" @click="activeTab = 'dashboard'">
+          <div class="bg-indigo-500/20 p-2 rounded-xl border border-indigo-400/30 backdrop-blur-md">
+            <i data-lucide="shopping-bag" class="w-6 h-6 text-indigo-300"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+              Gestión de Compras <span class="text-xs bg-indigo-500/40 px-2 py-0.5 rounded-full border border-indigo-300/30 font-mono">Pedidos2026</span>
+            </h1>
+            <p class="text-xs text-indigo-200/80 hidden sm:block">Plataforma Empresarial de Adquisiciones & Control T-SQL</p>
+          </div>
+        </div>
+
+        <!-- Enlaces de Navegación por Pestañas -->
+        <nav class="hidden md:flex space-x-1">
+          <button @click="switchTab('dashboard')" 
+                  :class="activeTab === 'dashboard' ? 'bg-indigo-600/80 text-white shadow-sm' : 'text-indigo-100 hover:bg-white/10 hover:text-white'"
+                  class="px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+          </button>
+          
+          <button @click="switchTab('catalogos')" 
+                  :class="activeTab === 'catalogos' ? 'bg-indigo-600/80 text-white shadow-sm' : 'text-indigo-100 hover:bg-white/10 hover:text-white'"
+                  class="px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5">
+            <i data-lucide="database" class="w-4 h-4"></i> Catálogos
+          </button>
+          
+          <button @click="switchTab('secretaria')" 
+                  :class="activeTab === 'secretaria' ? 'bg-indigo-600/80 text-white shadow-sm' : 'text-indigo-100 hover:bg-white/10 hover:text-white'"
+                  class="px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5">
+            <i data-lucide="file-plus" class="w-4 h-4"></i> Secretaría (Pedidos)
+          </button>
+
+          <button @click="switchTab('asignacion')" 
+                  :class="activeTab === 'asignacion' ? 'bg-indigo-600/80 text-white shadow-sm' : 'text-indigo-100 hover:bg-white/10 hover:text-white'"
+                  class="px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5 relative">
+            <i data-lucide="user-check" class="w-4 h-4"></i> Asignación Rápida
+            <span x-show="pendingChangesCount > 0" x-text="pendingChangesCount" class="absolute -top-1 -right-1 bg-amber-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center animate-pulse"></span>
+          </button>
+
+          <button @click="switchTab('ejecucion')" 
+                  :class="activeTab === 'ejecucion' ? 'bg-indigo-600/80 text-white shadow-sm' : 'text-indigo-100 hover:bg-white/10 hover:text-white'"
+                  class="px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5">
+            <i data-lucide="truck" class="w-4 h-4"></i> Ejecución de Compras
+          </button>
+        </nav>
+
+        <!-- Indicador de Estado DB -->
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 text-xs bg-slate-900/60 px-3 py-1.5 rounded-full border border-slate-700">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="font-medium text-emerald-300">SQL Server Activo</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- NAV MOBILE BAR -->
+  <div class="md:hidden bg-slate-900 text-white px-2 py-2 flex justify-around text-xs font-medium border-t border-slate-800 overflow-x-auto">
+    <button @click="switchTab('dashboard')" :class="activeTab === 'dashboard' ? 'text-indigo-400 font-bold' : 'text-slate-300'" class="p-2 flex flex-col items-center">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+    </button>
+    <button @click="switchTab('catalogos')" :class="activeTab === 'catalogos' ? 'text-indigo-400 font-bold' : 'text-slate-300'" class="p-2 flex flex-col items-center">
+      <i data-lucide="database" class="w-4 h-4"></i> Catálogos
+    </button>
+    <button @click="switchTab('secretaria')" :class="activeTab === 'secretaria' ? 'text-indigo-400 font-bold' : 'text-slate-300'" class="p-2 flex flex-col items-center">
+      <i data-lucide="file-plus" class="w-4 h-4"></i> Pedidos
+    </button>
+    <button @click="switchTab('asignacion')" :class="activeTab === 'asignacion' ? 'text-indigo-400 font-bold' : 'text-slate-300'" class="p-2 flex flex-col items-center relative">
+      <i data-lucide="user-check" class="w-4 h-4"></i> Asignación
+    </button>
+    <button @click="switchTab('ejecucion')" :class="activeTab === 'ejecucion' ? 'text-indigo-400 font-bold' : 'text-slate-300'" class="p-2 flex flex-col items-center">
+      <i data-lucide="truck" class="w-4 h-4"></i> Ejecución
+    </button>
+  </div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ================================================================= -->
+    <!-- PESTAÑA 1: DASHBOARD / RESUMEN INGRESO PEDIDO (CONSULT    <!-- ================================================================= -->
+    <!-- PESTAÑA 1: DASHBOARD PRINCIPAL (CON SUB-VENTANAS DEDICADAS) -->
+    <!-- ================================================================= -->
+    <div x-show="activeTab === 'dashboard'" x-transition class="space-y-5">
+      
+      <!-- Panel de Control Superior (Selector de Sub-Ventana) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+        
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+              <i data-lucide="layout-dashboard" class="w-5 h-5 text-indigo-600"></i> Dashboard de Compras & Pedidos
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Selecciona entre la vista consolidada principal o el análisis estadístico por renglón.</p>
+          </div>
+
+          <!-- Selector de Sub-Ventanas (Sub-Pestañas) -->
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="inline-flex p-1 bg-slate-100 rounded-xl text-xs font-bold border border-slate-200/80 shadow-inner">
+              <button @click="dashboardSubTab = 'consolidado'" 
+                      :class="dashboardSubTab === 'consolidado' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                      class="px-4 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                <i data-lucide="list-checks" class="w-4 h-4"></i> 1. Listado Consolidado
+              </button>
+              <button @click="dashboardSubTab = 'renglones'" 
+                      :class="dashboardSubTab === 'renglones' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                      class="px-4 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-4 h-4"></i> 2. Resumen por Renglón
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button @click="exportCSV()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs flex items-center gap-1 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-600"></i> Exportar CSV
+              </button>
+              <button @click="loadDashboardData()" class="px-3 py-1.5 bg-indigo-50 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-700 hover:bg-indigo-100 shadow-2xs flex items-center gap-1 transition">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Actualizar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fila Inferior: Cinta Compacta de Métricas KPI -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-slate-50/80 rounded-xl p-3 border border-slate-200/80 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Pedidos</p>
+              <h4 class="text-lg font-extrabold text-slate-900 mt-0.5" x-text="kpisCalculados.totalPedidos || 0">0</h4>
+            </div>
+            <div class="p-2 rounded-lg bg-indigo-100/70 text-indigo-600">
+              <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+            </div>
+          </div>
+
+          <div class="bg-slate-50/80 rounded-xl p-3 border border-slate-200/80 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">🟢 Ingresados</p>
+              <h4 class="text-lg font-extrabold text-emerald-700 mt-0.5" x-text="kpisCalculados.totalRecepcionados || 0">0</h4>
+            </div>
+            <div class="p-2 rounded-lg bg-emerald-100/70 text-emerald-600">
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+            </div>
+          </div>
+
+          <div class="bg-slate-50/80 rounded-xl p-3 border border-slate-200/80 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">🟡 Pendientes</p>
+              <h4 class="text-lg font-extrabold text-amber-700 mt-0.5" x-text="kpisCalculados.totalPendientes || 0">0</h4>
+            </div>
+            <div class="p-2 rounded-lg bg-amber-100/70 text-amber-600">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </div>
+          </div>
+
+          <div class="bg-slate-50/80 rounded-xl p-3 border border-slate-200/80 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Monto Invertido</p>
+              <h4 class="text-base font-extrabold text-emerald-700 font-mono mt-0.5" x-text="formatCurrency(kpisCalculados.montoTotalInvertido)">Q0.00</h4>
+            </div>
+            <div class="p-2 rounded-lg bg-purple-100/70 text-purple-600">
+              <i data-lucide="banknote" class="w-4 h-4"></i>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- SUB-VENTANA 1: LISTADO CONSOLIDADO DE PEDIDOS (PROTAGONISTA HERO) -->
+      <!-- ================================================================= -->
+      <div x-show="dashboardSubTab === 'consolidado'" x-transition class="bg-white rounded-2xl shadow-xl border border-slate-200 border-t-4 border-t-indigo-600 overflow-hidden flex flex-col transition-all">
+        
+        <!-- Cabecera Hero & Centro de Filtros -->
+        <div class="p-5 border-b border-slate-200 bg-gradient-to-r from-slate-50 via-white to-slate-50 flex flex-col space-y-4">
+          
+          <!-- Fila Superior: Título & Filtro de Cuatrimestre -->
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="p-2.5 rounded-xl bg-indigo-600 text-white shadow-md">
+                <i data-lucide="list-checks" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-xl font-extrabold text-slate-900 tracking-tight">Listado Consolidado de Pedidos</h3>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold" x-text="`${filteredResumenCount.toLocaleString()} pedidos`"></span>
+                </div>
+                <p class="text-xs text-slate-500 font-medium mt-0.5">Consulta completa y limpia de pedidos y recepciones de bodega</p>
+              </div>
+            </div>
+
+            <!-- FILTRO DE CUATRIMESTRE DENTRO DE LA SUB-VENTANA 1 -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider hidden sm:inline">Cuatrimestre:</span>
+              <div class="inline-flex p-1 bg-slate-100 rounded-xl text-xs font-semibold border border-slate-200 shadow-2xs">
+                <button @click="dashboardCuatrimestre = 'todos'; dashboardPage = 1" 
+                        :class="dashboardCuatrimestre === 'todos' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                        class="px-3 py-1 rounded-lg transition">
+                  Todo el año
+                </button>
+                <button @click="dashboardCuatrimestre = '1'; dashboardPage = 1" 
+                        :class="dashboardCuatrimestre === '1' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                        class="px-3 py-1 rounded-lg transition">
+                  1er Cuatrimestre
+                </button>
+                <button @click="dashboardCuatrimestre = '2'; dashboardPage = 1" 
+                        :class="dashboardCuatrimestre === '2' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                        class="px-3 py-1 rounded-lg transition">
+                  2do Cuatrimestre
+                </button>
+                <button @click="dashboardCuatrimestre = '3'; dashboardPage = 1" 
+                        :class="dashboardCuatrimestre === '3' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                        class="px-3 py-1 rounded-lg transition">
+                  3er Cuatrimestre
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Barra de Herramientas de Filtro de la Tabla HERO -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/80">
+            
+            <!-- Botones Filtro Estado (Pills) -->
+            <div class="inline-flex p-1 bg-slate-100 rounded-xl text-xs font-semibold border border-slate-200">
+              <button @click="dashboardFilterEstado = 'todos'; dashboardPage = 1" 
+                      :class="dashboardFilterEstado === 'todos' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                      class="px-3 py-1 rounded-lg transition">
+                Todos
+              </button>
+              <button @click="dashboardFilterEstado = 'pendientes'; dashboardPage = 1" 
+                      :class="dashboardFilterEstado === 'pendientes' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                      class="px-3 py-1 rounded-lg transition flex items-center gap-1">
+                <span>🟡 Pendientes</span>
+              </button>
+              <button @click="dashboardFilterEstado = 'ingresados'; dashboardPage = 1" 
+                      :class="dashboardFilterEstado === 'ingresados' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                      class="px-3 py-1 rounded-lg transition flex items-center gap-1">
+                <span>🟢 Ingresados</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <!-- Filtro por Renglón -->
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs font-semibold text-slate-600">Renglón:</label>
+                <select x-model="dashboardFilterRenglon" @change="dashboardPage = 1" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none font-semibold text-slate-800 shadow-2xs">
+                  <option value="">-- Todos los Renglones --</option>
+                  <template x-for="rng in availableRenglones" :key="rng">
+                    <option :value="rng" x-text="'Renglón ' + rng"></option>
+                  </template>
+                </select>
+              </div>
+
+              <!-- Buscador en Vivo (Debounced) -->
+              <div class="relative w-64">
+                <input type="text" x-model.debounce.300ms="searchResumen" @input="dashboardPage = 1" placeholder="Buscar no. pedido, código, descripción..." 
+                       class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs" />
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-2.5 top-2"></i>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Tabla Paginada -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-600">
+            <thead class="bg-slate-100/80 text-xs uppercase font-semibold text-slate-700 tracking-wider select-none">
+              <tr>
+                <th @click="sortDashboardBy('numero_pedido')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                  <div class="flex items-center gap-1">
+                    <span>No. Pedido</span>
+                    <span x-show="dashboardSortCol === 'numero_pedido'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+                <th @click="sortDashboardBy('fecha_pedido')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                  <div class="flex items-center gap-1">
+                    <span>Fecha Pedido</span>
+                    <span x-show="dashboardSortCol === 'fecha_pedido'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+                <th @click="sortDashboardBy('numero_orden_compra')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                  <div class="flex items-center gap-1">
+                    <span>No. Orden Compra</span>
+                    <span x-show="dashboardSortCol === 'numero_orden_compra'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+                <th @click="sortDashboardBy('codigo')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                  <div class="flex items-center gap-1">
+                    <span>Código</span>
+                    <span x-show="dashboardSortCol === 'codigo'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+                <th @click="sortDashboardBy('descripcion')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                  <div class="flex items-center gap-1">
+                    <span>Descripción Producto</span>
+                    <span x-show="dashboardSortCol === 'descripcion'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+                <th @click="sortDashboardBy('renglon')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-center">
+                  <div class="flex items-center justify-center gap-1">
+                    <span>Renglón</span>
+                    <span x-show="dashboardSortCol === 'renglon'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+                <th @click="sortDashboardBy('cantidad')" class="px-4 py-3 text-center cursor-pointer hover:bg-slate-200 transition">
+                  <div class="flex items-center justify-center gap-1">
+                    <span>Cant.</span>
+                    <span x-show="dashboardSortCol === 'cantidad'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+                <th @click="sortDashboardBy('fecha_ingreso')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                  <div class="flex items-center gap-1">
+                    <span>Estado Ingreso</span>
+                    <span x-show="dashboardSortCol === 'fecha_ingreso'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+                <th @click="sortDashboardBy('precio_unitario')" class="px-4 py-3 text-right cursor-pointer hover:bg-slate-200 transition">
+                  <div class="flex items-center justify-end gap-1">
+                    <span>Precio Unit.</span>
+                    <span x-show="dashboardSortCol === 'precio_unitario'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+                <th @click="sortDashboardBy('precio_total')" class="px-4 py-3 text-right cursor-pointer hover:bg-slate-200 transition">
+                  <div class="flex items-center justify-end gap-1">
+                    <span>Precio Total</span>
+                    <span x-show="dashboardSortCol === 'precio_total'" class="text-indigo-600 font-bold" x-text="dashboardSortDir === 'asc' ? '▲' : '▼'"></span>
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <template x-for="row in pagedResumenData" :key="row.numero_pedido">
+                <tr class="hover:bg-slate-50 transition-colors">
+                  <td class="px-4 py-3 font-semibold text-slate-900" x-text="row.numero_pedido"></td>
+                  <td class="px-4 py-3 text-slate-600 text-xs" x-text="row.fecha_pedido"></td>
+                  
+                  <!-- No. Orden de Compra (con badge o Pendiente) -->
+                  <td class="px-4 py-3">
+                    <template x-if="row.numero_orden_compra">
+                      <span class="inline-flex items-center gap-1 font-mono font-bold text-xs text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/80" x-text="row.numero_orden_compra"></span>
+                    </template>
+                    <template x-if="!row.numero_orden_compra">
+                      <span class="inline-flex items-center gap-1 text-xs bg-amber-50 text-amber-800 font-semibold px-2.5 py-0.5 rounded-full border border-amber-200/80">
+                        <i data-lucide="clock" class="w-3 h-3 text-amber-600"></i> Pendiente
+                      </span>
+                    </template>
+                  </td>
+
+                  <td class="px-4 py-3 font-mono text-xs font-semibold text-indigo-600" x-text="row.codigo"></td>
+                  <td class="px-4 py-3 font-medium text-slate-800" x-text="row.descripcion"></td>
+                  <td class="px-3 py-3 text-center">
+                    <span class="px-2 py-0.5 bg-slate-100 text-slate-700 font-mono text-xs rounded border border-slate-200" x-text="row.renglon || 'N/A'"></span>
+                  </td>
+                  <td class="px-4 py-3 text-center font-bold text-slate-700" x-text="row.cantidad"></td>
+                  <td class="px-4 py-3">
+                    <template x-if="row.fecha_ingreso !== 'Pendiente'">
+                      <span class="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-0.5 rounded-full">
+                        <i data-lucide="check-circle" class="w-3 h-3 text-emerald-600"></i> <span x-text="row.fecha_ingreso"></span>
+                      </span>
+                    </template>
+                    <template x-if="row.fecha_ingreso === 'Pendiente'">
+                      <span class="inline-flex items-center gap-1 text-xs bg-amber-100 text-amber-800 font-semibold px-2.5 py-0.5 rounded-full">
+                        <i data-lucide="clock" class="w-3 h-3 text-amber-600"></i> Pendiente
+                      </span>
+                    </template>
+                  </td>
+                  <td class="px-4 py-3 text-right font-mono text-xs" x-text="formatCurrency(row.precio_unitario)"></td>
+                  <td class="px-4 py-3 text-right font-mono font-bold text-emerald-600 text-xs" x-text="formatCurrency(row.precio_total)"></td>
+                </tr>
+              </template>
+
+              <tr x-show="pagedResumenData.length === 0">
+                <td colspan="10" class="px-4 py-8 text-center text-slate-400">
+                  <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                  No se encontraron pedidos que coincidan con los filtros seleccionados.
+                </td>
+              </tr>
+            </tbody>
+            <tfoot x-show="filteredResumenData.length > 0" class="bg-slate-50 font-semibold text-slate-900 border-t border-slate-200">
+              <tr>
+                <td colspan="9" class="px-4 py-3 text-right uppercase text-xs tracking-wider text-slate-500">Monto Gran Total Filtrado:</td>
+                <td class="px-4 py-3 text-right font-mono text-base font-extrabold text-emerald-700" x-text="formatCurrency(totalResumenAmount)"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Paginación del Dashboard -->
+        <div class="p-3 border-t border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+          <div>
+            Mostrando <span class="font-semibold text-slate-800" x-text="filteredResumenCount > 0 ? ((dashboardPage - 1) * dashboardPerPage + 1) : 0"></span> a 
+            <span class="font-semibold text-slate-800" x-text="Math.min(dashboardPage * dashboardPerPage, filteredResumenCount)"></span> de 
+            <span class="font-semibold text-slate-800" x-text="filteredResumenCount.toLocaleString()"></span> pedidos
+          </div>
+
+          <div class="flex items-center gap-2" x-show="totalDashboardPages > 1">
+            <button @click="dashboardPage--" :disabled="dashboardPage <= 1" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+              Anterior
+            </button>
+            <span class="px-2 font-medium">Página <span x-text="dashboardPage"></span> de <span x-text="totalDashboardPages"></span></span>
+            <button @click="dashboardPage++" :disabled="dashboardPage >= totalDashboardPages" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+              Siguiente
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- SUB-VENTANA 2: RESUMEN ESTADÍSTICO POR RENGLÓN (DEDICADA) -->
+      <!-- ================================================================= -->
+      <div x-show="dashboardSubTab === 'renglones'" x-transition class="bg-white rounded-2xl shadow-xl border border-slate-200 border-t-4 border-t-indigo-600 overflow-hidden flex flex-col transition-all">
+        
+        <!-- Cabecera Hero Ahorradora de Espacio (Fila Única Side-by-Side) -->
+        <div class="p-4 border-b border-slate-200 bg-gradient-to-r from-slate-50 via-white to-slate-50">
+          
+          <!-- Fila Única: Título a la Izquierda & Cuatrimestre a la Par en el Lado Derecho -->
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            
+            <div class="flex items-center gap-3">
+              <div class="p-2.5 rounded-xl bg-indigo-600 text-white shadow-md flex-shrink-0">
+                <i data-lucide="layers" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-xl font-extrabold text-slate-900 tracking-tight">Resumen Estadístico por Renglón</h3>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold" x-text="`${resumenPorRenglon.length} Renglones`"></span>
+                  <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/60 hidden xl:inline">💡 Haz clic en un renglón para filtrar</span>
+                </div>
+                <p class="text-xs text-slate-500 font-medium mt-0.5">Conteo de pedidos totales, ingresados y pendientes desglosados por renglón presupuestario</p>
+              </div>
+            </div>
+
+            <!-- FILTRO DE CUATRIMESTRE (EN LA MISMA FILA, A LA PAR DERECHA) -->
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider hidden sm:inline">Cuatrimestre:</span>
+              <div class="inline-flex p-1 bg-slate-100 rounded-xl text-xs font-semibold border border-slate-200 shadow-2xs">
+                <button @click="dashboardCuatrimestre = 'todos'; dashboardPage = 1" 
+                        :class="dashboardCuatrimestre === 'todos' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                        class="px-3 py-1 rounded-lg transition">
+                  Todo el año
+                </button>
+                <button @click="dashboardCuatrimestre = '1'; dashboardPage = 1" 
+                        :class="dashboardCuatrimestre === '1' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                        class="px-3 py-1 rounded-lg transition">
+                  1er Cuatrimestre
+                </button>
+                <button @click="dashboardCuatrimestre = '2'; dashboardPage = 1" 
+                        :class="dashboardCuatrimestre === '2' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                        class="px-3 py-1 rounded-lg transition">
+                  2do Cuatrimestre
+                </button>
+                <button @click="dashboardCuatrimestre = '3'; dashboardPage = 1" 
+                        :class="dashboardCuatrimestre === '3' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" 
+                        class="px-3 py-1 rounded-lg transition">
+                  3er Cuatrimestre
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="p-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <template x-for="item in resumenPorRenglon" :key="item.renglon">
+              <div @click="dashboardFilterRenglon = (dashboardFilterRenglon === item.renglon ? '' : item.renglon); dashboardSubTab = 'consolidado'; dashboardPage = 1" 
+                   class="p-4 rounded-xl border transition-all cursor-pointer select-none"
+                   :class="dashboardFilterRenglon === item.renglon ? 'bg-indigo-50 border-indigo-500 shadow-md ring-2 ring-indigo-500/20' : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/90 shadow-2xs'">
+                
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-mono text-xs font-extrabold text-indigo-700 bg-white px-2.5 py-1 rounded-lg border border-indigo-100 shadow-2xs" x-text="'Renglón ' + item.renglon"></span>
+                  <span class="text-xs font-bold text-slate-800" x-text="item.totalPedidos + ' Pedidos'"></span>
+                </div>
+
+                <!-- Barra de Progreso -->
+                <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-3">
+                  <div class="bg-emerald-500 h-full transition-all duration-500" :style="`width: ${item.totalPedidos > 0 ? (item.ingresados / item.totalPedidos * 100) : 0}%`"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
+                  <div class="bg-emerald-50 text-emerald-800 p-2 rounded-lg border border-emerald-100 flex items-center justify-between">
+                    <span>🟢 Ingresados:</span>
+                    <span class="font-bold text-sm" x-text="item.ingresados"></span>
+                  </div>
+                  <div class="bg-amber-50 text-amber-800 p-2 rounded-lg border border-amber-100 flex items-center justify-between">
+                    <span>🟡 Pendientes:</span>
+                    <span class="font-bold text-sm" x-text="item.pendientes"></span>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- PESTAÑA 2: MÓDULO DE CATÁLOGOS (CRUDs BÁSICOS) -->
+    <!-- ================================================================= -->
+    <div x-show="activeTab === 'catalogos'" x-transition class="space-y-6">
+      
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Gestión de Catálogos Base</h2>
+          <p class="text-sm text-slate-500">Administración completa de Productos, Responsables, Tipos de Compra y Proveedores.</p>
+        </div>
+
+        <!-- Selector de Sub-Catálogo -->
+        <div class="inline-flex p-1 bg-slate-200/70 rounded-xl">
+          <button @click="catalogSubTab = 'productos'" :class="catalogSubTab === 'productos' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Productos</button>
+          <button @click="catalogSubTab = 'responsables'" :class="catalogSubTab === 'responsables' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Responsables</button>
+          <button @click="catalogSubTab = 'tipocompra'" :class="catalogSubTab === 'tipocompra' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Tipo Compra</button>
+          <button @click="catalogSubTab = 'proveedores'" :class="catalogSubTab === 'proveedores' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Proveedores</button>
+        </div>
+      </div>
+
+      <!-- VISTA PRODUCTOS -->
+      <div x-show="catalogSubTab === 'productos'" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+          <div class="flex items-center gap-2.5">
+            <h3 class="font-semibold text-slate-800">Catálogo de Productos</h3>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100" x-text="`${filteredProductosCount.toLocaleString()} registros`"></span>
+          </div>
+
+          <!-- Buscador en Vivo de Productos (Debounced para fluidez 60fps) -->
+          <div class="relative flex-1 max-w-sm min-w-[200px]">
+            <input type="text" x-model.debounce.300ms="searchProductoInput" @input="productoPage = 1" placeholder="Buscar por código, descripción o renglón..." class="w-full pl-9 pr-4 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-2.5 top-2"></i>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Cargar Excel
+              <input type="file" accept=".xlsx, .xls, .csv" class="hidden" @change="uploadProductosExcel($event)">
+            </label>
+            <button @click="openModal('producto')" class="gradient-btn text-white px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Producto
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-100 text-xs uppercase font-semibold text-slate-600">
+              <tr>
+                <th class="px-4 py-3">Código</th>
+                <th class="px-4 py-3">Descripción</th>
+                <th class="px-4 py-3">Renglón</th>
+                <th class="px-4 py-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <template x-for="p in pagedProductos" :key="p.codigo">
+                <tr @click="toggleExpandProducto(p.codigo)" 
+                    class="cursor-pointer transition-all duration-150 select-none"
+                    :class="expandedProductoId === p.codigo ? 'bg-indigo-50/80 border-l-4 border-l-indigo-600 shadow-sm' : 'hover:bg-slate-50'">
+                  <td class="px-4 py-3 font-mono font-semibold text-indigo-600" x-text="p.codigo"></td>
+                  <td class="px-4 py-3 font-medium text-slate-800 max-w-md">
+                    <div class="transition" 
+                         :class="expandedProductoId === p.codigo ? 'whitespace-pre-wrap break-words text-slate-900 font-semibold' : 'text-slate-700'" 
+                         :style="expandedProductoId === p.codigo ? '' : 'display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;'" 
+                         x-text="p.descripcion">
+                    </div>
+                  </td>
+                  <td class="px-4 py-3 text-slate-500" x-text="p.renglon || 'N/A'"></td>
+                  <td class="px-4 py-3 text-right" @click.stop>
+                    <button @click="deleteCatalogItem('productos', p.codigo)" title="Eliminar producto" class="text-rose-600 hover:text-rose-800 p-1.5 hover:bg-rose-50 rounded-lg transition inline-flex items-center justify-center">
+                      <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                        <line x1="10" x2="10" y1="11" y2="17"></line>
+                        <line x1="14" x2="14" y1="11" y2="17"></line>
+                      </svg>
+                    </button>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="pagedProductos.length === 0">
+                <td colspan="4" class="px-4 py-8 text-center text-slate-500 text-sm">
+                  No se encontraron productos que coincidan con la búsqueda.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Paginación de Productos -->
+        <div class="p-3 border-t border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+          <div>
+            Mostrando <span class="font-semibold text-slate-800" x-text="filteredProductosCount > 0 ? ((productoPage - 1) * productosPerPage + 1) : 0"></span> a 
+            <span class="font-semibold text-slate-800" x-text="Math.min(productoPage * productosPerPage, filteredProductosCount)"></span> de 
+            <span class="font-semibold text-slate-800" x-text="filteredProductosCount.toLocaleString()"></span> productos
+          </div>
+
+          <div class="flex items-center gap-2" x-show="totalProductoPages > 1">
+            <button @click="productoPage--" :disabled="productoPage <= 1" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+              Anterior
+            </button>
+            <span class="px-2 font-medium">Página <span x-text="productoPage"></span> de <span x-text="totalProductoPages"></span></span>
+            <button @click="productoPage++" :disabled="productoPage >= totalProductoPages" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+              Siguiente
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTA RESPONSABLES -->
+      <div x-show="catalogSubTab === 'responsables'" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+          <h3 class="font-semibold text-slate-800">Catálogo de Responsables</h3>
+          <button @click="openModal('responsable')" class="gradient-btn text-white px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Responsables
+          </button>
+        </div>
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-100 text-xs uppercase font-semibold text-slate-600">
+            <tr>
+              <th class="px-4 py-3">ID (CHAR 3)</th>
+              <th class="px-4 py-3">Nombre Completo</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <template x-for="r in catalogos.responsables" :key="r.id_responsable">
+              <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-mono font-bold text-slate-900" x-text="r.id_responsable"></td>
+                <td class="px-4 py-3 font-medium text-slate-800" x-text="r.nombre_completo"></td>
+                <td class="px-4 py-3 text-right">
+                  <button @click="deleteCatalogItem('responsables', r.id_responsable)" title="Eliminar responsable" class="text-rose-600 hover:text-rose-800 p-1.5 hover:bg-rose-50 rounded-lg transition inline-flex items-center justify-center">
+                    <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 6h18"></path>
+                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                      <line x1="10" x2="10" y1="11" y2="17"></line>
+                      <line x1="14" x2="14" y1="11" y2="17"></line>
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- VISTA TIPO COMPRA -->
+      <div x-show="catalogSubTab === 'tipocompra'" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+          <h3 class="font-semibold text-slate-800">Catálogo Tipo de Compra</h3>
+          <button @click="openModal('tipocompra')" class="gradient-btn text-white px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Tipo
+          </button>
+        </div>
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-100 text-xs uppercase font-semibold text-slate-600">
+            <tr>
+              <th class="px-4 py-3">ID</th>
+              <th class="px-4 py-3">Nombre Tipo Compra</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <template x-for="t in catalogos.tipocompra" :key="t.id_tipo_compra">
+              <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-mono font-bold text-slate-900" x-text="t.id_tipo_compra"></td>
+                <td class="px-4 py-3 font-medium text-slate-800" x-text="t.nombre_tipo"></td>
+                <td class="px-4 py-3 text-right">
+                  <button @click="deleteCatalogItem('tipocompra', t.id_tipo_compra)" title="Eliminar tipo de compra" class="text-rose-600 hover:text-rose-800 p-1.5 hover:bg-rose-50 rounded-lg transition inline-flex items-center justify-center">
+                    <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 6h18"></path>
+                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                      <line x1="10" x2="10" y1="11" y2="17"></line>
+                      <line x1="14" x2="14" y1="11" y2="17"></line>
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- VISTA PROVEEDORES -->
+      <div x-show="catalogSubTab === 'proveedores'" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+          <div class="flex items-center gap-2.5">
+            <h3 class="font-semibold text-slate-800">Catálogo de Proveedores</h3>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100" x-text="`${filteredProveedoresCount.toLocaleString()} registros`"></span>
+          </div>
+
+          <!-- Buscador en Vivo de Proveedores (Debounced) -->
+          <div class="relative flex-1 max-w-sm min-w-[200px]">
+            <input type="text" x-model.debounce.300ms="searchProveedorInput" @input="proveedorPage = 1" placeholder="Buscar por NIT o nombre de proveedor..." class="w-full pl-9 pr-4 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-2.5 top-2"></i>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Cargar Excel
+              <input type="file" accept=".xlsx, .xls, .csv" class="hidden" @change="uploadProveedoresExcel($event)">
+            </label>
+            <button @click="openModal('proveedor')" class="gradient-btn text-white px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Proveedor
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-100 text-xs uppercase font-semibold text-slate-600">
+              <tr>
+                <th class="px-4 py-3">NIT</th>
+                <th class="px-4 py-3">Nombre Proveedor</th>
+                <th class="px-4 py-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <template x-for="pv in pagedProveedores" :key="pv.nit">
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="px-4 py-3 font-mono font-semibold text-indigo-600" x-text="pv.nit"></td>
+                  <td class="px-4 py-3 font-medium text-slate-800" x-text="pv.nombre_proveedor"></td>
+                  <td class="px-4 py-3 text-right">
+                    <button @click="deleteCatalogItem('proveedores', pv.nit)" title="Eliminar proveedor" class="text-rose-600 hover:text-rose-800 p-1.5 hover:bg-rose-50 rounded-lg transition inline-flex items-center justify-center">
+                      <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                        <line x1="10" x2="10" y1="11" y2="17"></line>
+                        <line x1="14" x2="14" y1="11" y2="17"></line>
+                      </svg>
+                    </button>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="pagedProveedores.length === 0">
+                <td colspan="3" class="px-4 py-8 text-center text-slate-500 text-sm">
+                  No se encontraron proveedores que coincidan con la búsqueda.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Paginación de Proveedores -->
+        <div class="p-3 border-t border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+          <div>
+            Mostrando <span class="font-semibold text-slate-800" x-text="filteredProveedoresCount > 0 ? ((proveedorPage - 1) * proveedoresPerPage + 1) : 0"></span> a 
+            <span class="font-semibold text-slate-800" x-text="Math.min(proveedorPage * proveedoresPerPage, filteredProveedoresCount)"></span> de 
+            <span class="font-semibold text-slate-800" x-text="filteredProveedoresCount.toLocaleString()"></span> proveedores
+          </div>
+
+          <div class="flex items-center gap-2" x-show="totalProveedorPages > 1">
+            <button @click="proveedorPage--" :disabled="proveedorPage <= 1" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+              Anterior
+            </button>
+            <span class="px-2 font-medium">Página <span x-text="proveedorPage"></span> de <span x-text="totalProveedorPages"></span></span>
+            <button @click="proveedorPage++" :disabled="proveedorPage >= totalProveedorPages" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+              Siguiente
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- PESTAÑA 3: PROCESO 1/2 - MÓDULO DE SECRETARÍA (INGRESO DE PEDIDOS) -->
+    <!-- ================================================================= -->
+    <div x-show="activeTab === 'secretaria'" x-transition class="space-y-6">
+      
+      <!-- Tabla de Pedidos Registrados (Pantalla Completa) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <h3 class="font-semibold text-slate-800">Listado de Pedidos en Sistema</h3>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100" x-text="`${filteredPedidosSecretariaCount.toLocaleString()} registros`"></span>
+          </div>
+
+          <!-- Buscador en Vivo de Pedidos en Secretaría -->
+          <div class="relative flex-1 max-w-xs min-w-[180px]">
+            <input type="text" x-model.debounce.300ms="searchPedidoSecretariaInput" @input="pedidoSecretariaPage = 1" placeholder="Buscar por no. pedido, código o descripción..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm" />
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-2.5 top-2"></i>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Cargar Excel
+              <input type="file" accept=".xlsx, .xls, .csv" class="hidden" @change="uploadPedidosExcel($event)">
+            </label>
+            <button @click="openModal('pedido')" class="gradient-btn text-white px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Pedido
+            </button>
+          </div>
+        </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-600">
+              <thead class="bg-slate-100 text-xs uppercase font-semibold text-slate-700 select-none">
+                <tr>
+                  <th @click="sortPedidosBy('numero_pedido')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>No. Pedido</span>
+                      <span x-show="pedidoSortCol === 'numero_pedido'" class="text-indigo-600 font-bold" x-text="pedidoSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+                  <th @click="sortPedidosBy('fecha_pedido')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>Fecha</span>
+                      <span x-show="pedidoSortCol === 'fecha_pedido'" class="text-indigo-600 font-bold" x-text="pedidoSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+                  <th @click="sortPedidosBy('codigo')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>Producto</span>
+                      <span x-show="pedidoSortCol === 'codigo' || pedidoSortCol === 'descripcion_producto'" class="text-indigo-600 font-bold" x-text="pedidoSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+                  <th @click="sortPedidosBy('cantidad')" class="px-4 py-3 text-center cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center justify-center gap-1">
+                      <span>Cant.</span>
+                      <span x-show="pedidoSortCol === 'cantidad'" class="text-indigo-600 font-bold" x-text="pedidoSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+                  <th @click="sortPedidosBy('justificacion')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>Justificación</span>
+                      <span x-show="pedidoSortCol === 'justificacion'" class="text-indigo-600 font-bold" x-text="pedidoSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+                  <th @click="sortPedidosBy('nombre_responsable')" class="px-4 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>Estado Responsable</span>
+                      <span x-show="pedidoSortCol === 'nombre_responsable'" class="text-indigo-600 font-bold" x-text="pedidoSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <template x-for="p in pagedPedidosSecretaria" :key="p.numero_pedido">
+                  <tr @click="toggleExpandPedido(p.numero_pedido)" 
+                      class="cursor-pointer transition-all duration-150 select-none"
+                      :class="expandedPedidoId === p.numero_pedido ? 'bg-indigo-50/80 border-l-4 border-l-indigo-600 shadow-sm' : 'hover:bg-slate-50'">
+                    <td class="px-4 py-3 font-semibold text-slate-900" x-text="p.numero_pedido"></td>
+                    <td class="px-4 py-3 text-slate-500 text-xs" x-text="p.fecha_pedido"></td>
+                    <td class="px-4 py-3 font-medium text-slate-800 max-w-xs">
+                      <div class="font-mono text-xs text-indigo-600 font-bold" x-text="p.codigo"></div>
+                      <div class="text-xs transition" 
+                           :class="expandedPedidoId === p.numero_pedido ? 'whitespace-pre-wrap break-words text-slate-900 font-semibold' : 'text-slate-500'" 
+                           :style="expandedPedidoId === p.numero_pedido ? '' : 'display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;'" 
+                           x-text="p.descripcion_producto">
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 text-center font-bold text-slate-700" x-text="p.cantidad"></td>
+                    <td class="px-4 py-3 text-xs max-w-md">
+                      <div class="transition" 
+                           :class="expandedPedidoId === p.numero_pedido ? 'whitespace-pre-wrap break-words text-slate-900 font-semibold' : 'text-slate-700'" 
+                           :style="expandedPedidoId === p.numero_pedido ? '' : 'display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;'" 
+                           x-text="p.justificacion">
+                      </div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <template x-if="p.nombre_responsable">
+                        <span class="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-full">
+                          <i data-lucide="check" class="w-3 h-3"></i> <span x-text="p.nombre_responsable"></span>
+                        </span>
+                      </template>
+                      <template x-if="!p.nombre_responsable">
+                        <span class="inline-flex items-center gap-1 text-xs bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-full">
+                          <i data-lucide="clock" class="w-3 h-3"></i> Pendiente
+                        </span>
+                      </template>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="pagedPedidosSecretaria.length === 0">
+                  <td colspan="6" class="px-4 py-8 text-center text-slate-500 text-sm">
+                    No se encontraron pedidos que coincidan con la búsqueda.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginación de Pedidos en Secretaría -->
+          <div class="p-3 border-t border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <div>
+              Mostrando <span class="font-semibold text-slate-800" x-text="filteredPedidosSecretariaCount > 0 ? ((pedidoSecretariaPage - 1) * pedidosSecretariaPerPage + 1) : 0"></span> a 
+              <span class="font-semibold text-slate-800" x-text="Math.min(pedidoSecretariaPage * pedidosSecretariaPerPage, filteredPedidosSecretariaCount)"></span> de 
+              <span class="font-semibold text-slate-800" x-text="filteredPedidosSecretariaCount.toLocaleString()"></span> pedidos
+            </div>
+
+            <div class="flex items-center gap-2" x-show="totalPedidoSecretariaPages > 1">
+              <button @click="pedidoSecretariaPage--" :disabled="pedidoSecretariaPage <= 1" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+                Anterior
+              </button>
+              <span class="px-2 font-medium">Página <span x-text="pedidoSecretariaPage"></span> de <span x-text="totalPedidoSecretariaPages"></span></span>
+              <button @click="pedidoSecretariaPage++" :disabled="pedidoSecretariaPage >= totalPedidoSecretariaPages" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+                Siguiente
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- PESTAÑA 4: PROCESO 2/3 - ASIGNACIÓN RÁPIDA DE RESPONSABLES (INTERACTIVO) -->
+    <!-- ================================================================= -->
+    <div x-show="activeTab === 'asignacion'" x-transition class="space-y-6">
+      
+      <div class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 rounded-2xl p-6 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold flex items-center gap-2">
+            <i data-lucide="user-check" class="w-6 h-6 text-indigo-300"></i> Asignación Rápida de Responsables
+          </h2>
+          <p class="text-sm text-indigo-200 mt-1 max-w-2xl">
+            Selecciona el responsable para cada pedido directamente desde el menú desplegable en la tabla. 
+            Al completar tus elecciones, presiona el botón principal de <strong class="text-white underline">Guardar Cambios</strong> para procesar el lote en la tabla <code class="bg-white/20 px-1.5 py-0.5 rounded text-xs">ProcesoCompra</code>.
+          </p>
+        </div>
+
+        <button @click="saveBatchAsignaciones()" 
+                :disabled="pendingChangesCount === 0"
+                :class="pendingChangesCount > 0 ? 'gradient-success-btn text-white shadow-lg animate-bounce' : 'bg-slate-700 text-slate-400 cursor-not-allowed'"
+                class="px-6 py-3 rounded-xl font-bold text-sm flex items-center gap-2 transition-all whitespace-nowrap">
+          <i data-lucide="save" class="w-5 h-5"></i> Guardar Cambios (<span x-text="pendingChangesCount">0</span>)
+        </button>
+      </div>
+
+      <!-- Tabla Interactiva de Asignación Masiva -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        
+        <div class="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+            Matriz de Pedidos & Asignaciones de Compra
+          </h3>
+          <span class="text-xs text-slate-500 font-medium">Tabla interactiva con lote de envio REST API</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-100 text-xs uppercase font-semibold text-slate-700">
+              <tr>
+                <th class="px-4 py-3.5">No. Pedido</th>
+                <th class="px-4 py-3.5">Fecha</th>
+                <th class="px-4 py-3.5">Producto Solicitado</th>
+                <th class="px-4 py-3.5 text-center">Cant.</th>
+                <th class="px-4 py-3.5">Justificación</th>
+                <th class="px-4 py-3.5 bg-indigo-50/70 text-indigo-900 font-bold border-l border-indigo-200">
+                  <span class="flex items-center gap-1.5">
+                    <i data-lucide="user-plus" class="w-4 h-4 text-indigo-600"></i> Asignar Responsable *
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <template x-for="row in asignacionTable" :key="row.numero_pedido">
+                <tr :class="row.isModified ? 'row-modified' : 'hover:bg-slate-50'" class="transition-colors">
+                  <td class="px-4 py-3.5 font-bold text-slate-900" x-text="row.numero_pedido"></td>
+                  <td class="px-4 py-3.5 text-slate-500 text-xs" x-text="row.fecha_pedido"></td>
+                  <td class="px-4 py-3.5 font-medium text-slate-800">
+                    <span class="font-mono text-xs text-indigo-600 font-semibold" x-text="row.codigo"></span>
+                    <div class="text-xs text-slate-500" x-text="row.descripcion_producto"></div>
+                  </td>
+                  <td class="px-4 py-3.5 text-center font-bold text-slate-800" x-text="row.cantidad"></td>
+                  <td class="px-4 py-3.5 text-xs text-slate-600 max-w-xs truncate" x-text="row.justificacion"></td>
+                  
+                  <!-- Columna Interactiva del Desplegable (Select) -->
+                  <td class="px-4 py-3.5 bg-indigo-50/30 border-l border-indigo-100">
+                    <select x-model="row.selected_responsable" 
+                            @change="markModified(row)"
+                            class="select-interactive w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-indigo-200 rounded-lg focus:outline-none">
+                      <option value="">-- Sin Asignar --</option>
+                      <template x-for="resp in catalogos.responsables" :key="resp.id_responsable">
+                        <option :value="resp.id_responsable" 
+                                :selected="resp.id_responsable === row.selected_responsable"
+                                x-text="resp.id_responsable + ' - ' + resp.nombre_completo"></option>
+                      </template>
+                    </select>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- PESTAÑA 5: MÓDULO DE EJECUCIÓN DE COMPRAS (ÓRDENES Y RECEPCIÓN) -->
+    <!-- ================================================================= -->
+    <div x-show="activeTab === 'ejecucion'" x-transition class="space-y-6">
+      
+      <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Ejecución de Compras</h2>
+          <p class="text-sm text-slate-500">Registro de Órdenes de Compra y Recepciones con Facturación.</p>
+        </div>
+        <div class="inline-flex p-1 bg-slate-200/70 rounded-xl">
+          <button @click="setEjecucionSubTab('orden')" :class="ejecucionTab === 'orden' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">1. Generar Orden de Compra</button>
+          <button @click="setEjecucionSubTab('entrega')" :class="ejecucionTab === 'entrega' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">2. Entrega de Orden y Expediente</button>
+          <button @click="setEjecucionSubTab('recepcion')" :class="ejecucionTab === 'recepcion' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">3. Recepción de Compra</button>
+        </div>
+      </div>
+
+      <!-- VISTA 1: GENERAR ORDEN DE COMPRA (PANTALLA COMPLETA 100%) -->
+      <div x-show="ejecucionTab === 'orden'" class="space-y-6">
+        
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          
+          <!-- Cabecera de la Tabla & Búsqueda -->
+          <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <h3 class="font-semibold text-slate-800">Generación y Control de Órdenes de Compra</h3>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100" x-text="`${filteredOrdenesCount.toLocaleString()} registros`"></span>
+            </div>
+
+            <!-- Buscador Inteligente por Número de Pedido (Agregue un espacio '1 ' para exacto) -->
+            <div class="relative flex-1 max-w-xs min-w-[240px]">
+              <input type="text" 
+                     x-model="searchOrdenInput" 
+                     placeholder="Buscar no. pedido (ej: 1 o '1 ' para exacto)..." 
+                     class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm font-medium" />
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-2.5 top-2"></i>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Cargar Excel
+                <input type="file" accept=".xlsx, .xls, .csv" class="hidden" @change="uploadOrdenesExcel($event)">
+              </label>
+            </div>
+          </div>
+
+          <!-- Tabla de Órdenes: Módulo 1 (Compacta 100% visible en pantalla) -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-slate-100 font-semibold text-slate-700 uppercase tracking-wider select-none text-[11px]">
+                <tr>
+                  <th @click="sortOrdenesBy('numero_pedido')" class="px-2 py-2 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-0.5">
+                      <span>No. Pedido</span>
+                      <span x-show="ordenSortCol === 'numero_pedido'" class="text-indigo-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('fecha_pedido')" class="px-2 py-2 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-0.5">
+                      <span>Fecha Pedido</span>
+                      <span x-show="ordenSortCol === 'fecha_pedido'" class="text-indigo-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('descripcion_producto')" class="px-2 py-2 cursor-pointer hover:bg-slate-200 transition min-w-[140px]">
+                    <div class="flex items-center gap-0.5">
+                      <span>Producto Solicitado</span>
+                      <span x-show="ordenSortCol === 'descripcion_producto'" class="text-indigo-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('cantidad')" class="px-2 py-2 cursor-pointer hover:bg-slate-200 transition text-right">
+                    <div class="flex items-center justify-end gap-0.5">
+                      <span>Cant.</span>
+                      <span x-show="ordenSortCol === 'cantidad'" class="text-indigo-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('numero_orden_compra')" class="px-2 py-2 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-0.5">
+                      <span>No. Orden</span>
+                      <span x-show="ordenSortCol === 'numero_orden_compra'" class="text-indigo-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('id_tipo_compra')" class="px-2 py-2 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-0.5">
+                      <span>Tipo Compra</span>
+                      <span x-show="ordenSortCol === 'id_tipo_compra'" class="text-indigo-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('fecha_orden')" class="px-2 py-2 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-0.5">
+                      <span>Fecha Orden</span>
+                      <span x-show="ordenSortCol === 'fecha_orden'" class="text-indigo-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('fecha_notificacion')" class="px-2 py-2 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-0.5">
+                      <span>Fecha Notificación</span>
+                      <span x-show="ordenSortCol === 'fecha_notificacion'" class="text-indigo-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('fecha_vencimiento')" class="px-2 py-2 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-0.5">
+                      <span>Fecha Vencimiento</span>
+                      <span x-show="ordenSortCol === 'fecha_vencimiento'" class="text-indigo-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th class="px-2 py-2 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 text-[11px]">
+                <template x-for="o in pagedOrdenes" :key="o.numero_pedido || o.numero_orden_compra">
+                  <tr :class="isOrdenDirty(o) ? 'bg-amber-50/70 border-l-4 border-amber-500' : 'hover:bg-indigo-50/50'" class="transition-colors">
+                    
+                    <!-- 1. No. Pedido -->
+                    <td class="px-2 py-1.5 font-bold text-slate-900" x-text="o.numero_pedido"></td>
+                    
+                    <!-- 2. Fecha Pedido -->
+                    <td class="px-2 py-1.5 text-center font-mono text-slate-700 font-medium" x-text="formatDateDMY(o.fecha_pedido) || '--'"></td>
+                    
+                    <!-- 3. Producto Solicitado -->
+                    <td class="px-2 py-1.5 text-slate-800 font-medium truncate max-w-[170px]" :title="o.descripcion_producto" x-text="o.descripcion_producto || '--'"></td>
+                    
+                    <!-- 4. Cantidad -->
+                    <td class="px-2 py-1.5 text-right font-mono font-bold text-slate-900" x-text="o.cantidad ? o.cantidad.toLocaleString() : '--'"></td>
+                    
+                    <!-- 5. No. Orden Compra -->
+                    <td class="px-1 py-1">
+                      <template x-if="isEditingOrden(o)">
+                        <input type="text" 
+                               maxlength="10" 
+                               x-model="getOrdenDraft(o).numero_orden_compra" 
+                               @keydown.tab="focusNextRowInput($event)"
+                               placeholder="Ej: 12345" 
+                               class="w-full min-w-[80px] px-1.5 py-0.5 text-[11px] font-mono font-bold text-indigo-900 bg-white border border-indigo-400 rounded focus:ring-1 focus:ring-indigo-500 focus:outline-none uppercase shadow-2xs" />
+                      </template>
+                      <template x-if="!isEditingOrden(o)">
+                        <div @click="!o.numero_orden_compra ? enableEditingOrden(o, 'numero_orden_compra', $event) : null" 
+                             :class="!o.numero_orden_compra ? 'cursor-pointer hover:bg-indigo-100/60 p-1 rounded transition' : ''">
+                          <span class="font-mono font-bold text-indigo-700" x-text="o.numero_orden_compra || '--'"></span>
+                        </div>
+                      </template>
+                    </td>
+
+                    <!-- 6. Tipo Compra (Muestra solo el nombre del tipo de compra, sin siglas) -->
+                    <td class="px-1 py-1">
+                      <template x-if="isEditingOrden(o)">
+                        <select x-model="getOrdenDraft(o).id_tipo_compra" 
+                                @keydown.tab="focusNextRowInput($event)"
+                                class="w-full min-w-[110px] px-1 py-0.5 text-[11px] font-medium text-slate-800 bg-white border border-indigo-400 rounded focus:ring-1 focus:ring-indigo-500 focus:outline-none shadow-2xs">
+                          <option value="">-- Seleccionar --</option>
+                          <template x-for="tc in catalogos.tipocompra" :key="tc.id_tipo_compra">
+                            <option :value="String(tc.id_tipo_compra).trim()" x-text="tc.nombre_tipo"></option>
+                          </template>
+                        </select>
+                      </template>
+                      <template x-if="!isEditingOrden(o)">
+                        <div @click="!o.numero_orden_compra ? enableEditingOrden(o, 'id_tipo_compra', $event) : null" 
+                             :class="!o.numero_orden_compra ? 'cursor-pointer hover:bg-indigo-100/60 p-1 rounded transition' : ''">
+                          <span class="px-2 py-0.5 bg-slate-100 text-slate-800 font-medium rounded border border-slate-200" x-text="o.nombre_tipo || getTipoCompraNombre(o.id_tipo_compra) || '--'"></span>
+                        </div>
+                      </template>
+                    </td>
+                    
+                    <!-- 7. Fecha Orden Compra (Tab pasa a la siguiente columna sin detenerse en el ícono calendario) -->
+                    <td class="px-1 py-1 text-center">
+                      <template x-if="isEditingOrden(o)">
+                        <input type="date" 
+                               x-model="getOrdenDraft(o).fecha_orden" 
+                               @keydown.tab="focusNextRowInput($event)"
+                               class="w-full px-1 py-0.5 text-[11px] font-mono font-medium text-slate-900 bg-white border border-indigo-400 rounded focus:ring-1 focus:ring-indigo-500 focus:outline-none shadow-2xs" />
+                      </template>
+                      <template x-if="!isEditingOrden(o)">
+                        <div @click="!o.numero_orden_compra ? enableEditingOrden(o, 'fecha_orden', $event) : null" 
+                             :class="!o.numero_orden_compra ? 'cursor-pointer hover:bg-indigo-100/60 p-1 rounded transition' : ''">
+                          <span class="font-mono text-slate-800 font-medium" x-text="formatDateDMY(o.fecha_orden) || '--'"></span>
+                        </div>
+                      </template>
+                    </td>
+
+                    <!-- 8. Fecha Notificación -->
+                    <td class="px-1 py-1 text-center">
+                      <template x-if="isEditingOrden(o)">
+                        <input type="date" 
+                               x-model="getOrdenDraft(o).fecha_notificacion" 
+                               @keydown.tab="focusNextRowInput($event)"
+                               class="w-full px-1 py-0.5 text-[11px] font-mono font-medium text-slate-900 bg-white border border-indigo-400 rounded focus:ring-1 focus:ring-indigo-500 focus:outline-none shadow-2xs" />
+                      </template>
+                      <template x-if="!isEditingOrden(o)">
+                        <div @click="!o.numero_orden_compra ? enableEditingOrden(o, 'fecha_notificacion', $event) : null" 
+                             :class="!o.numero_orden_compra ? 'cursor-pointer hover:bg-indigo-100/60 p-1 rounded transition' : ''">
+                          <span class="font-mono text-slate-800 font-medium" x-text="formatDateDMY(o.fecha_notificacion) || '--'"></span>
+                        </div>
+                      </template>
+                    </td>
+
+                    <!-- 9. Fecha Vencimiento -->
+                    <td class="px-1 py-1 text-center">
+                      <template x-if="isEditingOrden(o)">
+                        <input type="date" 
+                               x-model="getOrdenDraft(o).fecha_vencimiento" 
+                               @keydown.tab="focusNextRowInput($event)"
+                               class="w-full px-1 py-0.5 text-[11px] font-mono font-medium text-slate-900 bg-white border border-indigo-400 rounded focus:ring-1 focus:ring-indigo-500 focus:outline-none shadow-2xs" />
+                      </template>
+                      <template x-if="!isEditingOrden(o)">
+                        <div @click="!o.numero_orden_compra ? enableEditingOrden(o, 'fecha_vencimiento', $event) : null" 
+                             :class="!o.numero_orden_compra ? 'cursor-pointer hover:bg-indigo-100/60 p-1 rounded transition' : ''">
+                          <span class="font-mono text-slate-800 font-medium" x-text="formatDateDMY(o.fecha_vencimiento) || '--'"></span>
+                        </div>
+                      </template>
+                    </td>
+
+                    <!-- 10. Acciones (Modo Vista: Botón Editar / Modo Edición: Guardar & Cancelar) -->
+                    <td class="px-2 py-1 text-right">
+                      <div x-show="!isEditingOrden(o)">
+                        <button type="button" 
+                                @click="enableEditingOrden(o)" 
+                                class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-md border border-indigo-200 transition text-[11px] flex items-center gap-1 ml-auto cursor-pointer"
+                                :title="o.numero_orden_compra ? 'Editar campos de esta orden' : 'Ingresar datos de la orden de compra'">
+                          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                          <span x-text="o.numero_orden_compra ? 'Editar' : 'Ingresar'"></span>
+                        </button>
+                      </div>
+
+                      <div x-show="isEditingOrden(o)" class="flex items-center justify-end gap-1.5">
+                        <button type="button" 
+                                @click="saveOrdenRow(o)" 
+                                :disabled="!isOrdenDirty(o)"
+                                :class="isOrdenDirty(o) ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
+                                class="px-2 py-1 rounded text-[11px] font-bold transition flex items-center gap-1">
+                          <i data-lucide="check" class="w-3.5 h-3.5"></i> Guardar
+                        </button>
+                        <button type="button" 
+                                @click="cancelOrdenRow(o)" 
+                                class="bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 shadow-xs cursor-pointer px-2 py-1 rounded text-[11px] font-bold transition flex items-center gap-1"
+                                title="Descartar cambios tecleados">
+                          <i data-lucide="x" class="w-3.5 h-3.5"></i> Cancelar
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+
+                <tr x-show="pagedOrdenes.length === 0">
+                  <td colspan="10" class="px-4 py-8 text-center text-slate-400">
+                    <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                    No se encontraron pedidos u órdenes de compra registradas.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginación -->
+          <div class="p-3 border-t border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <div>
+              Mostrando <span class="font-semibold text-slate-800" x-text="filteredOrdenesCount > 0 ? ((ordenPage - 1) * ordenPerPage + 1) : 0"></span> a 
+              <span class="font-semibold text-slate-800" x-text="Math.min(ordenPage * ordenPerPage, filteredOrdenesCount)"></span> de 
+              <span class="font-semibold text-slate-800" x-text="filteredOrdenesCount.toLocaleString()"></span> órdenes
+            </div>
+
+            <div class="flex items-center gap-2" x-show="totalOrdenPages > 1">
+              <button @click="ordenPage--" :disabled="ordenPage <= 1" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+                Anterior
+              </button>
+              <span class="px-2 font-medium">Página <span x-text="ordenPage"></span> de <span x-text="totalOrdenPages"></span></span>
+              <button @click="ordenPage++" :disabled="ordenPage >= totalOrdenPages" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+                Siguiente
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- VISTA 2: ENTREGA DE ORDEN Y EXPEDIENTE (PANTALLA COMPLETA 100%) -->
+      <div x-show="ejecucionTab === 'entrega'" class="space-y-6">
+        
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          
+          <!-- Cabecera de la Tabla & Botones de Acción -->
+          <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <h3 class="font-semibold text-slate-800">Control de Entrega de Órdenes y Expedientes</h3>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-100" x-text="`${filteredOrdenesCount.toLocaleString()} registros`"></span>
+            </div>
+
+            <!-- Filtros Rápidos de Estado de Entrega -->
+            <div class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl border border-slate-300/80 text-[11px] select-none">
+              <button type="button" 
+                      @click="setEntregaFiltro('todos')" 
+                      :class="entregaFiltro === 'todos' ? 'bg-white text-blue-700 font-bold shadow-2xs border border-slate-300' : 'text-slate-600 hover:text-slate-900 font-medium'"
+                      class="px-2.5 py-1 rounded-lg transition cursor-pointer">
+                Todas
+              </button>
+              <button type="button" 
+                      @click="setEntregaFiltro('sin_entrega_orden')" 
+                      :class="entregaFiltro === 'sin_entrega_orden' ? 'bg-amber-500 text-white font-bold shadow-2xs' : 'text-slate-700 hover:text-slate-900 font-medium hover:bg-slate-100'"
+                      class="px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center gap-1.5"
+                      title="Ver solo órdenes sin Fecha de Entrega de Orden de Compra">
+                <span class="w-1.5 h-1.5 rounded-full" :class="entregaFiltro === 'sin_entrega_orden' ? 'bg-white' : 'bg-amber-500'"></span> Sin Fecha Entrega Orden
+              </button>
+              <button type="button" 
+                      @click="setEntregaFiltro('sin_expediente')" 
+                      :class="entregaFiltro === 'sin_expediente' ? 'bg-purple-600 text-white font-bold shadow-2xs' : 'text-slate-700 hover:text-slate-900 font-medium hover:bg-slate-100'"
+                      class="px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center gap-1.5"
+                      title="Ver solo órdenes sin Fecha de Entrega de Expediente">
+                <span class="w-1.5 h-1.5 rounded-full" :class="entregaFiltro === 'sin_expediente' ? 'bg-white' : 'bg-purple-500'"></span> Sin Fecha Expediente
+              </button>
+            </div>
+
+            <!-- Buscador en Vivo de Entregas -->
+            <div class="relative flex-1 max-w-xs min-w-[180px]">
+              <input type="text" x-model.debounce.300ms="searchOrdenInput" @input="ordenPage = 1" placeholder="Buscar por no. orden, pedido, producto..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm" />
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-2.5 top-2"></i>
+            </div>
+          </div>
+
+          <!-- Tabla de Órdenes: Módulo 2 -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-slate-100 font-semibold text-slate-700 uppercase tracking-wider select-none">
+                <tr>
+                  <th @click="sortOrdenesBy('numero_pedido')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>No. Pedido</span>
+                      <span x-show="ordenSortCol === 'numero_pedido'" class="text-blue-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('fecha_pedido')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-1">
+                      <span>Fecha Pedido</span>
+                      <span x-show="ordenSortCol === 'fecha_pedido'" class="text-blue-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('descripcion_producto')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition min-w-[180px]">
+                    <div class="flex items-center gap-1">
+                      <span>Producto Solicitado</span>
+                      <span x-show="ordenSortCol === 'descripcion_producto'" class="text-blue-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('cantidad')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-right">
+                    <div class="flex items-center justify-end gap-1">
+                      <span>Cantidad</span>
+                      <span x-show="ordenSortCol === 'cantidad'" class="text-blue-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('numero_orden_compra')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>No. Orden Compra</span>
+                      <span x-show="ordenSortCol === 'numero_orden_compra'" class="text-blue-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('fecha_orden')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-1">
+                      <span>Fecha Orden Compra</span>
+                      <span x-show="ordenSortCol === 'fecha_orden'" class="text-blue-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('fecha_entrega_orden')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-1">
+                      <span>Fecha Entrega Orden Compra</span>
+                      <span x-show="ordenSortCol === 'fecha_entrega_orden'" class="text-blue-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortOrdenesBy('fecha_entrega_expediente')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-1">
+                      <span>Fecha Entrega Expediente</span>
+                      <span x-show="ordenSortCol === 'fecha_entrega_expediente'" class="text-blue-600 font-bold" x-text="ordenSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th class="px-3 py-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <template x-for="o in pagedOrdenes" :key="o.numero_pedido || o.numero_orden_compra">
+                  <tr class="hover:bg-blue-50/50 transition-colors">
+                    <td class="px-3 py-3 font-bold text-slate-900" x-text="o.numero_pedido"></td>
+                    <td class="px-3 py-3 text-center font-mono text-slate-700 font-medium" x-text="formatDateDMY(o.fecha_pedido) || '--'"></td>
+                    <td class="px-3 py-3 text-slate-800 font-medium max-w-xs truncate" :title="o.descripcion_producto" x-text="o.descripcion_producto || '--'"></td>
+                    <td class="px-3 py-3 text-right font-mono font-bold text-slate-900" x-text="o.cantidad ? o.cantidad.toLocaleString() : '--'"></td>
+                    <td class="px-3 py-3 font-mono font-bold text-blue-700" x-text="o.numero_orden_compra || '--'"></td>
+                    <td class="px-3 py-3 text-center font-mono text-slate-700 font-medium" x-text="formatDateDMY(o.fecha_orden) || '--'"></td>
+
+                    <!-- Fecha Entrega Orden -->
+                    <td class="px-2 py-2 relative text-center">
+                      <!-- Modo Edición por Fila (al dar clic en 'Editar Fechas') -->
+                      <template x-if="isEditingEntrega(o)">
+                        <input type="date" 
+                               x-model="getEntregaDraft(o).fecha_entrega_orden" 
+                               class="w-full px-1.5 py-1 text-xs font-mono font-bold text-slate-900 bg-white border border-blue-400 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                      </template>
+
+                      <!-- Modo Normal -->
+                      <template x-if="!isEditingEntrega(o)">
+                        <div>
+                          <!-- Sub-modo Edición por Teclado al hacer clic en 'Otra' cuando no hay fecha -->
+                          <div x-show="isEditingCell(o, 'fecha_entrega_orden')"
+                               @click.stop class="space-y-1 p-1 bg-blue-50/90 border border-blue-300 rounded-lg shadow-xs">
+                            <input type="date" 
+                                   :value="formatDateYMD(o.fecha_entrega_orden)" 
+                                   @keyup.enter="saveInlineDate(o, 'fecha_entrega_orden', $event.target.value)"
+                                   @keyup.escape="cancelInlineEdit()"
+                                   class="w-full px-1.5 py-1 text-xs font-mono font-bold text-slate-900 bg-white border border-blue-400 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                            <div class="flex items-center justify-between gap-1 text-[10px] pt-0.5">
+                              <span class="text-slate-500 text-[9px] font-medium italic">Enter ↵ guardar</span>
+                              <div class="flex items-center gap-1">
+                                <button type="button" 
+                                        @click.stop="saveInlineDate(o, 'fecha_entrega_orden', $el.closest('div.space-y-1\\.5, div.space-y-1').querySelector('input[type=date]').value)" 
+                                        class="px-2 py-0.5 text-[9px] font-bold rounded bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-0.5 cursor-pointer shadow-2xs"
+                                        title="Guardar fecha (Enter)">
+                                  ✓ Guardar
+                                </button>
+                                <button type="button" 
+                                        @click.stop="cancelInlineEdit()" 
+                                        class="px-1.5 py-0.5 text-[9px] font-medium rounded bg-slate-200 hover:bg-slate-300 text-slate-700 transition cursor-pointer"
+                                        title="Cancelar (Esc)">
+                                  ✕
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div x-show="!isEditingCell(o, 'fecha_entrega_orden')"
+                               class="flex flex-col items-center justify-center gap-1 py-0.5">
+                            <!-- Si YA tiene fecha: BLOQUEADO, solo texto legible y sin edición directa por clic -->
+                            <template x-if="formatDateDMY(o.fecha_entrega_orden)">
+                              <div class="px-2 py-0.5">
+                                <span class="text-slate-800 font-bold font-mono text-xs select-none" x-text="formatDateDMY(o.fecha_entrega_orden)"></span>
+                              </div>
+                            </template>
+
+                            <!-- Si NO tiene fecha: Botones Hoy, Ayer y Otra -->
+                            <template x-if="!formatDateDMY(o.fecha_entrega_orden)">
+                              <div class="flex items-center justify-center gap-1 select-none">
+                                <button type="button" @click.stop="setQuickDate(o, 'fecha_entrega_orden', 'hoy')" 
+                                        class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-slate-100/80 hover:bg-emerald-100 text-slate-600 hover:text-emerald-800 border border-slate-200/80 hover:border-emerald-300 transition cursor-pointer" 
+                                        title="Asignar fecha de hoy inmediatamente">
+                                  Hoy
+                                </button>
+                                <button type="button" @click.stop="setQuickDate(o, 'fecha_entrega_orden', 'ayer')" 
+                                        class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-slate-100/80 hover:bg-amber-100 text-slate-600 hover:text-amber-800 border border-slate-200/80 hover:border-amber-300 transition cursor-pointer" 
+                                        title="Asignar fecha de ayer inmediatamente">
+                                  Ayer
+                                </button>
+                                <button type="button" @click.stop="startEditingDate(o, 'fecha_entrega_orden', $event)" 
+                                        class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-slate-100/80 hover:bg-blue-100 text-slate-600 hover:text-blue-800 border border-slate-200/80 hover:border-blue-300 transition cursor-pointer flex items-center gap-0.5" 
+                                        title="Elegir otra fecha con el teclado o calendario">
+                                  <i data-lucide="calendar" class="w-2.5 h-2.5"></i> Otra
+                                </button>
+                              </div>
+                            </template>
+                          </div>
+                        </div>
+                      </template>
+                    </td>
+
+                    <!-- Fecha Expediente -->
+                    <td class="px-2 py-2 relative text-center">
+                      <!-- Modo Edición por Fila (al dar clic en 'Editar Fechas') -->
+                      <template x-if="isEditingEntrega(o)">
+                        <input type="date" 
+                               x-model="getEntregaDraft(o).fecha_entrega_expediente" 
+                               class="w-full px-1.5 py-1 text-xs font-mono font-bold text-slate-900 bg-white border border-blue-400 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                      </template>
+
+                      <!-- Modo Normal -->
+                      <template x-if="!isEditingEntrega(o)">
+                        <div>
+                          <!-- Sub-modo Edición por Teclado al hacer clic en 'Otra' cuando no hay fecha -->
+                          <div x-show="isEditingCell(o, 'fecha_entrega_expediente')"
+                               @click.stop class="space-y-1 p-1 bg-blue-50/90 border border-blue-300 rounded-lg shadow-xs">
+                            <input type="date" 
+                                   :value="formatDateYMD(o.fecha_entrega_expediente)" 
+                                   @keyup.enter="saveInlineDate(o, 'fecha_entrega_expediente', $event.target.value)"
+                                   @keyup.escape="cancelInlineEdit()"
+                                   class="w-full px-1.5 py-1 text-xs font-mono font-bold text-slate-900 bg-white border border-blue-400 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                            <div class="flex items-center justify-between gap-1 text-[10px] pt-0.5">
+                              <span class="text-slate-500 text-[9px] font-medium italic">Enter ↵ guardar</span>
+                              <div class="flex items-center gap-1">
+                                <button type="button" 
+                                        @click.stop="saveInlineDate(o, 'fecha_entrega_expediente', $el.closest('div.space-y-1\\.5, div.space-y-1').querySelector('input[type=date]').value)" 
+                                        class="px-2 py-0.5 text-[9px] font-bold rounded bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-0.5 cursor-pointer shadow-2xs"
+                                        title="Guardar fecha (Enter)">
+                                  ✓ Guardar
+                                </button>
+                                <button type="button" 
+                                        @click.stop="cancelInlineEdit()" 
+                                        class="px-1.5 py-0.5 text-[9px] font-medium rounded bg-slate-200 hover:bg-slate-300 text-slate-700 transition cursor-pointer"
+                                        title="Cancelar (Esc)">
+                                  ✕
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div x-show="!isEditingCell(o, 'fecha_entrega_expediente')"
+                               class="flex flex-col items-center justify-center gap-1 py-0.5">
+                            <!-- Si YA tiene fecha: BLOQUEADO, solo texto legible y sin edición directa por clic -->
+                            <template x-if="formatDateDMY(o.fecha_entrega_expediente)">
+                              <div class="px-2 py-0.5">
+                                <span class="text-slate-800 font-bold font-mono text-xs select-none" x-text="formatDateDMY(o.fecha_entrega_expediente)"></span>
+                              </div>
+                            </template>
+
+                            <!-- Si NO tiene fecha: Botones Hoy, Ayer y Otra -->
+                            <template x-if="!formatDateDMY(o.fecha_entrega_expediente)">
+                              <div class="flex items-center justify-center gap-1 select-none">
+                                <button type="button" @click.stop="setQuickDate(o, 'fecha_entrega_expediente', 'hoy')" 
+                                        class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-slate-100/80 hover:bg-emerald-100 text-slate-600 hover:text-emerald-800 border border-slate-200/80 hover:border-emerald-300 transition cursor-pointer" 
+                                        title="Asignar fecha de hoy inmediatamente">
+                                  Hoy
+                                </button>
+                                <button type="button" @click.stop="setQuickDate(o, 'fecha_entrega_expediente', 'ayer')" 
+                                        class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-slate-100/80 hover:bg-amber-100 text-slate-600 hover:text-amber-800 border border-slate-200/80 hover:border-amber-300 transition cursor-pointer" 
+                                        title="Asignar fecha de ayer inmediatamente">
+                                  Ayer
+                                </button>
+                                <button type="button" @click.stop="startEditingDate(o, 'fecha_entrega_expediente', $event)" 
+                                        class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-slate-100/80 hover:bg-blue-100 text-slate-600 hover:text-blue-800 border border-slate-200/80 hover:border-blue-300 transition cursor-pointer flex items-center gap-0.5" 
+                                        title="Elegir otra fecha con el teclado o calendario">
+                                  <i data-lucide="calendar" class="w-2.5 h-2.5"></i> Otra
+                                </button>
+                              </div>
+                            </template>
+                          </div>
+                        </div>
+                      </template>
+                    </td>
+
+                    <!-- Acciones en Módulo 2 -->
+                    <td class="px-3 py-3 text-right whitespace-nowrap">
+                      <!-- Modo Edición Activado -->
+                      <template x-if="isEditingEntrega(o)">
+                        <div class="flex items-center justify-end gap-1.5">
+                          <button type="button" 
+                                  @click="saveEntregaRow(o)" 
+                                  :disabled="!isEntregaDirty(o)"
+                                  :class="isEntregaDirty(o) ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
+                                  class="px-2.5 py-1 rounded text-[11px] font-bold transition flex items-center gap-1">
+                            ✓ Guardar
+                          </button>
+                          <button type="button" 
+                                  @click="cancelEntregaRow(o)" 
+                                  class="bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer px-2 py-1 rounded text-[11px] font-medium transition flex items-center gap-1"
+                                  title="Cancelar edición">
+                            ✕ Cancelar
+                          </button>
+                        </div>
+                      </template>
+
+                      <!-- Modo Lectura (Boton Editar Fechas en la fila) -->
+                      <template x-if="!isEditingEntrega(o)">
+                        <button type="button" 
+                                @click="enableEditingEntrega(o)" 
+                                title="Habilitar edición de fechas en esta fila" 
+                                class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-md border border-blue-200 transition text-[11px] flex items-center gap-1 ml-auto cursor-pointer">
+                          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Editar Fechas
+                        </button>
+                      </template>
+                    </td>
+                  </tr>
+                </template>
+
+                <tr x-show="pagedOrdenes.length === 0">
+                  <td colspan="8" class="px-4 py-8 text-center text-slate-400">
+                    <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                    No se encontraron órdenes de compra registradas.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginación -->
+          <div class="p-3 border-t border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <div>
+              Mostrando <span class="font-semibold text-slate-800" x-text="filteredOrdenesCount > 0 ? ((ordenPage - 1) * ordenPerPage + 1) : 0"></span> a 
+              <span class="font-semibold text-slate-800" x-text="Math.min(ordenPage * ordenPerPage, filteredOrdenesCount)"></span> de 
+              <span class="font-semibold text-slate-800" x-text="filteredOrdenesCount.toLocaleString()"></span> órdenes
+            </div>
+
+            <div class="flex items-center gap-2" x-show="totalOrdenPages > 1">
+              <button @click="ordenPage--" :disabled="ordenPage <= 1" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+                Anterior
+              </button>
+              <span class="px-2 font-medium">Página <span x-text="ordenPage"></span> de <span x-text="totalOrdenPages"></span></span>
+              <button @click="ordenPage++" :disabled="ordenPage >= totalOrdenPages" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+                Siguiente
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- VISTA 2: RECEPCIÓN DE COMPRA (Vista Completa 100% Ancho) -->
+      <div x-show="ejecucionTab === 'recepcion'" class="space-y-4">
+        
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          
+          <!-- Encabezado de Acciones y Búsqueda -->
+          <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="package-check" class="w-5 h-5 text-emerald-600"></i> Recepciones de Compra Registradas
+              </h3>
+              <p class="text-xs text-slate-500">Historial completo de ingresos y recepciones en bodega</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <!-- Búsqueda rápida -->
+              <div class="relative w-64">
+                <input type="text" 
+                       x-model="searchRecepcionInput" 
+                       placeholder="Buscar por orden, nit, factura..." 
+                       class="w-full pl-9 pr-4 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 font-medium text-slate-900 bg-white shadow-xs" />
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
+              </div>
+
+              <!-- Botón Registrar Recepción -->
+              <button @click="openModal('recepcion')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                Registrar Recepción de Compra
+              </button>
+
+              <!-- Cargar Excel -->
+              <label class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="file-spread-sheet" class="w-4 h-4 text-emerald-400"></i>
+                Cargar Excel
+                <input type="file" accept=".xlsx, .xls" @change="uploadRecepcionesExcel($event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Tabla de Recepciones -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-slate-100 font-semibold text-slate-700 uppercase tracking-wider select-none">
+                <tr>
+                  <th @click="sortRecepcionesBy('numero_pedido')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>No. Pedido</span>
+                      <span x-show="recepcionSortCol === 'numero_pedido'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortRecepcionesBy('fecha_pedido')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-1">
+                      <span>Fecha Pedido</span>
+                      <span x-show="recepcionSortCol === 'fecha_pedido'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortRecepcionesBy('descripcion_producto')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition min-w-[180px]">
+                    <div class="flex items-center gap-1">
+                      <span>Producto Solicitado</span>
+                      <span x-show="recepcionSortCol === 'descripcion_producto'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortRecepcionesBy('cantidad')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-right">
+                    <div class="flex items-center justify-end gap-1">
+                      <span>Cantidad</span>
+                      <span x-show="recepcionSortCol === 'cantidad'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortRecepcionesBy('numero_orden_compra')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>No. Orden Compra</span>
+                      <span x-show="recepcionSortCol === 'numero_orden_compra'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortRecepcionesBy('nit')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>NIT Proveedor</span>
+                      <span x-show="recepcionSortCol === 'nit'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortRecepcionesBy('fecha_ingreso')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-center">
+                    <div class="flex items-center justify-center gap-1">
+                      <span>Fecha Ingreso</span>
+                      <span x-show="recepcionSortCol === 'fecha_ingreso'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortRecepcionesBy('precio_unitario')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition text-right">
+                    <div class="flex items-center justify-end gap-1">
+                      <span>Precio Unitario</span>
+                      <span x-show="recepcionSortCol === 'precio_unitario'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortRecepcionesBy('serie_factura')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>Serie Factura</span>
+                      <span x-show="recepcionSortCol === 'serie_factura'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+
+                  <th @click="sortRecepcionesBy('numero_factura')" class="px-3 py-3 cursor-pointer hover:bg-slate-200 transition">
+                    <div class="flex items-center gap-1">
+                      <span>No. Factura</span>
+                      <span x-show="recepcionSortCol === 'numero_factura'" class="text-emerald-600 font-bold" x-text="recepcionSortDir === 'asc' ? '▲' : '▼'"></span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody class="divide-y divide-slate-200">
+                <template x-for="(r, idx) in pagedRecepciones" :key="r.id_recepcion_compra || (r.numero_orden_compra + '_' + idx)">
+                  <tr class="hover:bg-emerald-50/50 transition-colors">
+                    <td class="px-3 py-3 font-bold text-slate-900" x-text="r.numero_pedido || '--'"></td>
+                    <td class="px-3 py-3 text-center font-mono text-slate-700 font-medium" x-text="formatDateDMY(r.fecha_pedido) || '--'"></td>
+                    <td class="px-3 py-3 text-slate-800 font-medium max-w-xs truncate" :title="r.descripcion_producto" x-text="r.descripcion_producto || '--'"></td>
+                    <td class="px-3 py-3 text-right font-mono font-bold text-slate-900" x-text="r.cantidad ? r.cantidad.toLocaleString() : '--'"></td>
+                    <td class="px-3 py-3 font-mono font-bold text-indigo-700" x-text="r.numero_orden_compra"></td>
+                    <td class="px-3 py-3">
+                      <span class="font-mono text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200" x-text="r.nit || 'CF'"></span>
+                      <span class="text-slate-600 text-xs ml-1 font-medium" x-text="r.nombre_proveedor && r.nombre_proveedor !== r.nit ? ' (' + r.nombre_proveedor + ')' : ''"></span>
+                    </td>
+                    <td class="px-3 py-3 font-mono font-semibold text-slate-800 text-center" x-text="formatDateDMY(r.fecha_ingreso) || '--'"></td>
+                    <td class="px-3 py-3 text-right font-mono font-bold text-emerald-700 text-sm" x-text="formatCurrency(r.precio_unitario)"></td>
+                    <td class="px-3 py-3 font-mono font-semibold text-slate-700" x-text="r.serie_factura || '--'"></td>
+                    <td class="px-3 py-3 font-mono font-semibold text-slate-700" x-text="r.numero_factura || '--'"></td>
+                  </tr>
+                </template>
+
+                <tr x-show="pagedRecepciones.length === 0">
+                  <td colspan="10" class="px-4 py-8 text-center text-slate-400">
+                    <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                    No se encontraron recepciones de compra registradas.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginación -->
+          <div class="p-3 border-t border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <div>
+              Mostrando <span class="font-semibold text-slate-800" x-text="filteredRecepcionesCount > 0 ? ((recepcionPage - 1) * recepcionPerPage + 1) : 0"></span> a 
+              <span class="font-semibold text-slate-800" x-text="Math.min(recepcionPage * recepcionPerPage, filteredRecepcionesCount)"></span> de 
+              <span class="font-semibold text-slate-800" x-text="filteredRecepcionesCount.toLocaleString()"></span> recepciones
+            </div>
+
+            <div class="flex items-center gap-2" x-show="totalRecepcionPages > 1">
+              <button @click="recepcionPage--" :disabled="recepcionPage <= 1" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+                Anterior
+              </button>
+              <span class="px-2 font-medium">Página <span x-text="recepcionPage"></span> de <span x-text="totalRecepcionPages"></span></span>
+              <button @click="recepcionPage++" :disabled="recepcionPage >= totalRecepcionPages" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition">
+                Siguiente
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- MODAL GENÉRICO PARA NUEVO REGISTRO DE CATÁLOGO -->
+  <div x-show="modalOpen" class="fixed inset-0 z-50 overflow-y-auto" x-cloak>
+    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+      <div class="fixed inset-0 transition-opacity bg-slate-900/60 backdrop-blur-xs" @click="modalOpen = false"></div>
+      
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+
+      <div class="inline-block px-6 pt-5 pb-6 text-left align-bottom transition-all transform bg-white rounded-2xl shadow-xl sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-200">
+        
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+          <h3 class="text-lg font-bold text-slate-900" x-text="modalType === 'producto' ? 'Nuevo Producto' : modalType === 'responsable' ? 'Nuevo Responsable' : modalType === 'tipocompra' ? 'Nuevo Tipo de Compra' : modalType === 'proveedor' ? 'Nuevo Proveedor' : 'Ingreso de Pedido (Secretaría)'"></h3>
+          <button @click="modalOpen = false" class="text-slate-400 hover:text-slate-600">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form @submit.prevent="submitModalForm()" class="space-y-4 text-sm">
+          
+          <!-- CAMPOS PEDIDO (SECRETARÍA) -->
+          <template x-if="modalType === 'pedido'">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Número de Pedido *</label>
+                <input type="number" x-model="modalData.numero_pedido" required placeholder="Ej: 1006" 
+                       class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none font-semibold text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha de Pedido *</label>
+                <input type="date" x-model="modalData.fecha_pedido" required 
+                       class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Producto (Catálogo) *</label>
+                <select x-model="modalData.codigo" required 
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                  <option value="">-- Seleccione un Producto --</option>
+                  <template x-for="p in catalogos.productos" :key="p.codigo">
+                    <option :value="p.codigo" x-text="p.codigo + ' - ' + p.descripcion"></option>
+                  </template>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Cantidad *</label>
+                <input type="number" min="1" x-model="modalData.cantidad" required placeholder="Ej: 10" 
+                       class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Justificación *</label>
+                <textarea x-model="modalData.justificacion" rows="3" required placeholder="Motivo o área solicitante..." 
+                          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+              </div>
+            </div>
+          </template>
+
+          <!-- CAMPOS PRODUCTO -->
+          <template x-if="modalType === 'producto'">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Código Producto *</label>
+                <input type="text" x-model="modalData.codigo" required placeholder="Ej: PROD-006" class="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Descripción *</label>
+                <input type="text" x-model="modalData.descripcion" required placeholder="Descripción detallada" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Renglón</label>
+                <input type="text" x-model="modalData.renglon" placeholder="Ej: R182" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+          </template>
+
+          <!-- CAMPOS RESPONSABLE -->
+          <template x-if="modalType === 'responsable'">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ID Responsable (CHAR 3) *</label>
+                <input type="text" maxlength="3" x-model="modalData.id_responsable" required placeholder="Ej: R05" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre Completo *</label>
+                <input type="text" x-model="modalData.nombre_completo" required placeholder="Ej: Lic. Mario Barrios" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+          </template>
+
+          <!-- CAMPOS TIPO COMPRA -->
+          <template x-if="modalType === 'tipocompra'">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ID Tipo Compra (CHAR 3) *</label>
+                <input type="text" maxlength="3" x-model="modalData.id_tipo_compra" required placeholder="Ej: TC5" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre Tipo Compra *</label>
+                <input type="text" x-model="modalData.nombre_tipo" required placeholder="Ej: Compra por Excepción" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+          </template>
+
+          <!-- CAMPOS PROVEEDOR -->
+          <template x-if="modalType === 'proveedor'">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">NIT *</label>
+                <input type="text" x-model="modalData.nit" required placeholder="Ej: 5566778-9" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre Proveedor *</label>
+                <input type="text" x-model="modalData.nombre_proveedor" required placeholder="Ej: Importadora Global S.A." class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+          </template>
+
+          <!-- CAMPOS ORDEN DE COMPRA (NUEVA O EDICIÓN DE FECHAS) -->
+          <template x-if="modalType === 'orden' || modalType === 'editar_orden'">
+            <div class="space-y-3">
+              <div class="p-2 bg-indigo-50 border border-indigo-200 rounded-lg text-xs text-indigo-900 font-medium mb-1">
+                <span class="font-bold text-rose-600">* Obligatorios:</span> Pedido, Orden y Tipo de Compra. Las fechas son opcionales y puedes completarlas ahora o editarlas después.
+              </div>
+
+              <!-- 1. Número de Pedido * -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">1. Número de Pedido *</label>
+                <input type="number" x-model="modalData.numero_pedido" required placeholder="Ej: 1000" :disabled="modalType === 'editar_orden'"
+                       class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 font-bold text-slate-900 disabled:bg-slate-100" />
+              </div>
+
+              <!-- 2. Número de Orden de Compra * -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">2. Número de Orden de Compra *</label>
+                <input type="text" maxlength="10" x-model="modalData.numero_orden_compra" required placeholder="Ej: 123123" :disabled="modalType === 'editar_orden'"
+                       class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono font-bold uppercase text-indigo-700 disabled:bg-slate-100" />
+              </div>
+
+              <!-- 3. Tipo de Compra * -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">3. Tipo de Compra *</label>
+                <select x-model="modalData.id_tipo_compra" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500">
+                  <option value="">-- Seleccionar Tipo de Compra --</option>
+                  <template x-for="tc in catalogos.tipocompra" :key="tc.id_tipo_compra">
+                    <option :value="tc.id_tipo_compra" x-text="tc.id_tipo_compra + ' - ' + tc.nombre_tipo"></option>
+                  </template>
+                </select>
+              </div>
+
+              <!-- FECHAS OPCIONALES -->
+              <div class="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- 4. Fecha de Orden de Compra -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">4. Fecha de Orden de Compra</label>
+                  <input type="date" x-model="modalData.fecha_orden" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+                </div>
+
+                <!-- 5. Fecha de Notificación -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">5. Fecha de Notificación</label>
+                  <input type="date" x-model="modalData.fecha_notificacion" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+                </div>
+
+                <!-- 6. Fecha de Vencimiento -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">6. Fecha de Vencimiento</label>
+                  <input type="date" x-model="modalData.fecha_vencimiento" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+                </div>
+
+                <!-- 7. Fecha de Entrega de Orden -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">7. Fecha de Entrega de Orden</label>
+                  <input type="date" x-model="modalData.fecha_entrega_orden" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+
+              <!-- 8. Fecha de Expediente -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">8. Fecha de Expediente</label>
+                <input type="date" x-model="modalData.fecha_entrega_expediente" class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+          </template>
+
+          <!-- CAMPOS RECEPCIÓN DE COMPRA -->
+          <template x-if="modalType === 'recepcion'">
+            <div class="space-y-3">
+              <!-- 1. Seleccionar No. de Pedido (Input Tecleable con Enter) -->
+              <div class="relative" @click.outside="recepcionPedidoDropdownOpen = false">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-semibold text-slate-700">1. Número de Pedido *</label>
+                  <span class="text-[10px] text-slate-400 font-medium">Teclee el número y presione ↵ Enter</span>
+                </div>
+                <div class="relative">
+                  <input type="text" 
+                         x-model="recepcionPedidoInput" 
+                         @focus="recepcionPedidoDropdownOpen = true" 
+                         @keydown.enter.prevent="onRecepcionPedidoEnter()" 
+                         placeholder="Ej: 1000 (Presione Enter para seleccionar)" 
+                         class="w-full pl-9 pr-9 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-indigo-700 bg-white" />
+                  <i data-lucide="hash" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
+                  <button type="button" @click="onRecepcionPedidoEnter()" title="Buscar y Seleccionar (Enter)" class="absolute right-2 top-2 p-1 text-slate-400 hover:text-emerald-600 transition">
+                    <i data-lucide="corner-down-left" class="w-4 h-4"></i>
+                  </button>
+                </div>
+
+                <!-- Menú desplegable sugerencias -->
+                <div x-show="recepcionPedidoDropdownOpen && filteredRecepcionPedidos.length > 0" 
+                     x-transition 
+                     class="absolute z-50 left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-xl py-1">
+                  <template x-for="p in filteredRecepcionPedidos" :key="p.numero_pedido">
+                    <div @click="selectRecepcionPedido(p)" 
+                         class="px-3 py-2 hover:bg-emerald-50 cursor-pointer flex items-center justify-between text-xs transition border-b border-slate-100 last:border-0">
+                      <span class="font-mono font-bold text-indigo-700" x-text="'Pedido #' + p.numero_pedido"></span>
+                      <span class="text-slate-600 font-medium truncate max-w-[220px]" x-text="p.descripcion_producto || p.descripcion || '--'"></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+
+              <!-- Resumen Limpio del Pedido (Código, Descripción, Cantidad) -->
+              <template x-if="selectedRecepcionPedidoInfo">
+                <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                  <div class="flex items-center justify-between font-semibold text-slate-500 border-b border-slate-200/60 pb-1 mb-1.5">
+                    <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Resumen del Pedido</span>
+                    <span class="font-mono font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200" x-text="'#' + selectedRecepcionPedidoInfo.numero_pedido"></span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <div>
+                      <span class="text-slate-400 block text-[10px] uppercase font-semibold">Código</span>
+                      <span class="font-mono font-bold text-slate-800" x-text="selectedRecepcionPedidoInfo.codigo || '--'"></span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block text-[10px] uppercase font-semibold">Cantidad</span>
+                      <span class="font-mono font-bold text-emerald-700" x-text="(selectedRecepcionPedidoInfo.cantidad || 0) + ' u.'"></span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block text-[10px] uppercase font-semibold">Descripción</span>
+                      <span class="font-medium text-slate-700 truncate block" :title="selectedRecepcionPedidoInfo.descripcion_producto || selectedRecepcionPedidoInfo.descripcion" x-text="selectedRecepcionPedidoInfo.descripcion_producto || selectedRecepcionPedidoInfo.descripcion || '--'"></span>
+                    </div>
+                  </div>
+                </div>
+              </template>
+
+              <!-- 2. No. Orden de Compra * -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">2. No. Orden de Compra *</label>
+                <input type="text" maxlength="10" x-model="modalData.numero_orden_compra" required readonly placeholder="Se autocompletará al seleccionar pedido..." 
+                       class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-slate-100 font-mono font-bold uppercase text-emerald-800" />
+                <p x-show="modalData.numero_pedido && !modalData.numero_orden_compra" class="text-xs text-rose-600 font-semibold mt-1">
+                  ⚠️ Este pedido no tiene una Orden de Compra registrada aún.
+                </p>
+              </div>
+
+              <!-- 3. NIT Proveedor (Input Tecleable con Enter y Sugerencias) -->
+              <div class="relative" @click.outside="recepcionProveedorDropdownOpen = false">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-semibold text-slate-700">3. NIT Proveedor</label>
+                  <span class="text-[10px] text-slate-400 font-medium">Teclee NIT o nombre y presione ↵ Enter</span>
+                </div>
+                <div class="relative">
+                  <input type="text" 
+                         x-model="recepcionProveedorInput" 
+                         @focus="recepcionProveedorDropdownOpen = true" 
+                         @input="modalData.nit = recepcionProveedorInput.trim()"
+                         @keydown.enter.prevent="onRecepcionProveedorEnter()" 
+                         placeholder="Ej: 2342855 o CF (Presione Enter para seleccionar)" 
+                         class="w-full pl-9 pr-9 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-slate-800 bg-white" />
+                  <i data-lucide="building-2" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
+                  <button type="button" @click="onRecepcionProveedorEnter()" title="Buscar y Seleccionar (Enter)" class="absolute right-2 top-2 p-1 text-slate-400 hover:text-emerald-600 transition">
+                    <i data-lucide="corner-down-left" class="w-4 h-4"></i>
+                  </button>
+                </div>
+
+                <!-- Menú desplegable sugerencias de Proveedores -->
+                <div x-show="recepcionProveedorDropdownOpen && filteredRecepcionProveedores.length > 0" 
+                     x-transition 
+                     class="absolute z-50 left-0 right-0 mt-1 max-h-44 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-xl py-1">
+                  <template x-for="pv in filteredRecepcionProveedores" :key="pv.nit">
+                    <div @click="selectRecepcionProveedor(pv)" 
+                         class="px-3 py-2 hover:bg-emerald-50 cursor-pointer flex items-center justify-between text-xs transition border-b border-slate-100 last:border-0">
+                      <span class="font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200" x-text="pv.nit"></span>
+                      <span class="text-slate-700 font-medium truncate max-w-[220px]" x-text="pv.nombre_proveedor"></span>
+                    </div>
+                  </template>
+                </div>
+
+                <!-- Nombre de proveedor seleccionado si está disponible -->
+                <template x-if="selectedRecepcionProveedorInfo && selectedRecepcionProveedorInfo.nombre_proveedor">
+                  <div class="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600 font-medium">
+                    <span class="text-slate-400">Proveedor:</span>
+                    <span class="font-semibold text-emerald-800" x-text="selectedRecepcionProveedorInfo.nombre_proveedor"></span>
+                  </div>
+                </template>
+              </div>
+
+              <!-- 4. Fecha Ingreso -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">4. Fecha Ingreso</label>
+                <input type="date" x-model="modalData.fecha_ingreso" 
+                       class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500" />
+              </div>
+
+              <!-- 5. Precio Unitario (Q) -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">5. Precio Unitario (Q)</label>
+                <input type="number" step="0.01" min="0" x-model="modalData.precio_unitario" placeholder="0.00" 
+                       class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-emerald-700" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <!-- 6. Serie Factura -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">6. Serie Factura</label>
+                  <input type="text" x-model="modalData.serie_factura" placeholder="Ej: A-2026" 
+                         class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500" />
+                </div>
+
+                <!-- 7. Número Factura -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">7. Número Factura</label>
+                  <input type="text" x-model="modalData.numero_factura" placeholder="Ej: FAC-9910" 
+                         class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500" />
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <div class="pt-4 flex justify-end gap-2 border-t border-slate-100">
+            <button type="button" @click="modalOpen = false" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Cancelar</button>
+            <button type="submit" class="gradient-btn text-white px-4 py-2 text-xs font-semibold rounded-lg shadow">Guardar Registro</button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Principal de la Aplicación -->
+  <script src="/js/app.js"></script>
+
+</body>
+</html>
